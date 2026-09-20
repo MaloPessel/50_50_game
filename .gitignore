@@ -7,6 +7,7 @@ database-debug.log
 
 # Outils / config IA (agents, skills, docs générées)
 .claude/
+.impeccable/
 docs/agents/
 CLAUDE.md
 CONTEXT.md
@@ -18,4 +19,3 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-
