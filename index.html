@@ -604,9 +604,9 @@
       if (tv) {
         meta.tv = true; meta.screenId = this.uid;
         // L'écran est enregistré comme un "joueur" marqué isScreen : il sert juste à la présence et au pilotage, il ne joue pas.
-        players = { [this.uid]: { name: 'Écran', score: 0, connected: true, isHost: true, isScreen: true } };
+        players = { [this.uid]: { name: 'Écran', score: 0, connected: true, isScreen: true } };
       } else {
-        players = { [this.uid]: { name, score: 0, connected: true, isHost: true } };
+        players = { [this.uid]: { name, score: 0, connected: true } };
       }
 
       const roomObj = { meta, players };
@@ -637,7 +637,7 @@
         }
         const existing = data.players && data.players[this.uid];
         await update(this.rref(`rooms/${code}/players/${this.uid}`), {
-          name, connected: true, score: existing ? existing.score : 0, isHost: data.meta.hostId === this.uid
+          name, connected: true, score: existing ? existing.score : 0
         });
       } catch (e) {
         this.error = "Impossible de rejoindre la partie — réessaie.";
@@ -762,8 +762,17 @@
       feedback('soft');
       this.error = null;
       const id = randomCode(6); // identifiant interne, sans rapport avec le code de partie
-      try { await set(this.roomRef(`customScenarios/${id}`), { text: clean }); this.focusScenario = true; }
-      catch (e) { this.error = "Impossible d'ajouter ce scénario — réessaie."; this.render(); }
+      try {
+        await set(this.roomRef(`customScenarios/${id}`), { text: clean });
+        // On ne vide le brouillon qu'après confirmation du succès : en cas d'échec, le texte tapé
+        // doit rester dans le champ pour que l'utilisateur puisse réessayer sans tout retaper.
+        this.drafts.newScenario = '';
+        this.focusScenario = true;
+        this.render();
+      } catch (e) {
+        this.error = "Impossible d'ajouter ce scénario — réessaie.";
+        this.render();
+      }
     }
     async removeCustomScenario(id) {
       if (!this.isHost()) return;
@@ -1601,8 +1610,8 @@
       const scIn = document.getElementById('newScenario');
       if (addSc && scIn) {
         scIn.oninput = (e) => { this.drafts.newScenario = e.target.value; };
-        addSc.onclick = () => { this.drafts.newScenario = ''; this.addCustomScenario(scIn.value); };
-        scIn.onkeypress = (e) => { if (e.key === 'Enter') { this.drafts.newScenario = ''; this.addCustomScenario(scIn.value); } };
+        addSc.onclick = () => this.addCustomScenario(scIn.value);
+        scIn.onkeypress = (e) => { if (e.key === 'Enter') this.addCustomScenario(scIn.value); };
         if (this.focusScenario) { scIn.focus(); this.focusScenario = false; }
       }
 
