@@ -19,11 +19,20 @@
       /* Le split = la marque. OUI à gauche, NON à droite, comme le logo. */
       --oui:#ff2e9a; --oui-ink:#ff6cb8;
       --non:#4f6bff; --non-ink:#8d9eff;
+      /* Fonds des boutons de vote : mêmes teintes assombries pour ≥4.5:1 avec le texte blanc (WCAG AA) — --oui/--non restent inchangés partout ailleurs (splitbar, couture, disque…). */
+      --oui-btn:#e60077; --non-btn:#4765ff;
       /* Couture « température » : teinte le pouvoir selon l'intensité (surchargée par body.spice-*) */
       --seam-oui:#ff2e9a; --seam-non:#4f6bff;
+      --seam-white:rgba(255,255,255,.85); /* ligne de couture neutre, partagée par les 4 dégradés qui redessinent le logo */
       --gold:#ffcf5c; --ok:#19e08a; --danger:#ff3b5c; --danger-ink:#ffd2da;
       /* Lueur d'ambiance par phase (surchargée par body.phase-*) */
       --phase-glow:rgba(79,107,255,.16);
+      /* Teintes de surface dérivées des couleurs de marque ci-dessus, nommées pour rester alignées si
+         --oui/--non/--gold/--ok changent un jour (au lieu de rgba() recalculées à la main dans chaque règle). */
+      --oui-focus-ring:rgba(255,46,154,.16);
+      --non-note-bg:rgba(79,107,255,.12); --non-note-border:rgba(79,107,255,.4);
+      --gold-badge-border:rgba(255,207,92,.5); --ok-badge-border:rgba(25,224,138,.5);
+      --overlay-scrim:rgba(0,0,0,.25);
       /* Type */
       --display:'Anton',sans-serif; --ui:'Space Grotesk',sans-serif; --mono:'Space Mono',monospace;
       /* Géométrie */
@@ -91,7 +100,7 @@
     .scenario-card{
       position:relative; text-align:center; padding:28px 22px 26px; margin-bottom:16px;
       border-radius:var(--r-l); color:#fff;
-      background:linear-gradient(var(--seam), var(--seam-oui) 0 49.6%, rgba(255,255,255,.85) 49.6% 50.4%, var(--seam-non) 50.4% 100%);
+      background:linear-gradient(var(--seam), var(--seam-oui) 0 49.6%, var(--seam-white) 49.6% 50.4%, var(--seam-non) 50.4% 100%);
     }
     .scenario-kicker{
       display:inline-block; padding:6px 14px; margin-bottom:14px; border-radius:999px;
@@ -113,7 +122,7 @@
     body.spice-3 .scenario-card{
       background:
         repeating-linear-gradient(45deg, rgba(14,13,18,.16) 0 9px, transparent 9px 18px),
-        linear-gradient(var(--seam), var(--seam-oui) 0 49.6%, rgba(255,255,255,.85) 49.6% 50.4%, var(--seam-non) 50.4% 100%);
+        linear-gradient(var(--seam), var(--seam-oui) 0 49.6%, var(--seam-white) 49.6% 50.4%, var(--seam-non) 50.4% 100%);
     }
 
     /* ---- AMBIANCE PAR PHASE ---- */
@@ -143,7 +152,7 @@
     body.blind .scenario-card{
       background:
         repeating-linear-gradient(var(--seam), rgba(70,74,86,.5) 0 11px, rgba(40,42,51,.5) 11px 22px),
-        linear-gradient(var(--seam), var(--seam-oui) 0 49.6%, rgba(255,255,255,.85) 49.6% 50.4%, var(--seam-non) 50.4% 100%);
+        linear-gradient(var(--seam), var(--seam-oui) 0 49.6%, var(--seam-white) 49.6% 50.4%, var(--seam-non) 50.4% 100%);
     }
     /* Le disque d'attente et la lueur d'ambiance passent au froid le temps de la manche anonyme. */
     body.blind .mark{ filter:grayscale(.55) brightness(.92); box-shadow:0 0 34px rgba(140,150,170,.28); }
@@ -173,14 +182,19 @@
     /* ---- PAIRE DE VOTE — les deux moitiés du logo ---- */
     .vote-pair{ display:flex; gap:10px; margin-top:22px; }
     .vote-btn{
-      flex:1; min-height:86px; border:none; cursor:pointer; color:#fff; border-radius:var(--r-m);
+      position:relative; isolation:isolate; flex:1; min-height:86px; border:none; cursor:pointer; color:#fff; border-radius:var(--r-m);
       font-family:var(--display); font-size:22px; letter-spacing:.02em; text-transform:uppercase;
       transition:filter .15s var(--ease-out), transform .15s var(--ease-out);
     }
+    /* Le biseau vit sur ::before (pas sur le bouton lui-même) : le clip-path ne coupe ainsi jamais
+       l'outline de focus-visible, qui reste un rectangle plein et visible autour du bouton. */
+    .vote-btn::before{ content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; }
     .vote-btn:hover{ filter:brightness(1.08); }
     .vote-btn:active{ transform:scale(.97); }
-    .vote-btn--oui{ background:var(--oui); clip-path:polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding-right:14px; }
-    .vote-btn--non{ background:var(--non); clip-path:polygon(14px 0, 100% 0, 100% 100%, 0 100%); padding-left:14px; }
+    .vote-btn--oui{ padding-right:14px; }
+    .vote-btn--non{ padding-left:14px; }
+    .vote-btn--oui::before{ background:var(--oui-btn); clip-path:polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+    .vote-btn--non::before{ background:var(--non-btn); clip-path:polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
 
     /* ---- FORMULAIRES ---- */
     .input-group{ margin-bottom:20px; }
@@ -192,11 +206,11 @@
       transition:border-color .15s, box-shadow .15s;
     }
     input::placeholder,textarea::placeholder{ color:var(--muted); opacity:.8; }
-    input:focus,textarea:focus{ outline:none; border-color:var(--oui); box-shadow:0 0 0 3px rgba(255,46,154,.16); }
+    input:focus,textarea:focus{ outline:none; border-color:var(--oui); box-shadow:0 0 0 3px var(--oui-focus-ring); }
     textarea{ resize:vertical; min-height:104px; }
     .code-input{ text-align:center; font-family:var(--mono); font-weight:700; font-size:28px; letter-spacing:.35em; text-indent:.35em; text-transform:uppercase; }
     .prop-field{ display:flex; border:1px solid var(--line); border-radius:var(--r-m); background:var(--ink-2); overflow:hidden; transition:border-color .15s, box-shadow .15s; }
-    .prop-field:focus-within{ border-color:var(--oui); box-shadow:0 0 0 3px rgba(255,46,154,.16); }
+    .prop-field:focus-within{ border-color:var(--oui); box-shadow:0 0 0 3px var(--oui-focus-ring); }
     .prop-field .prefix{ padding:15px 4px 0 16px; font-family:var(--display); font-size:19px; color:var(--oui-ink); white-space:nowrap; user-select:none; }
     .prop-field textarea{ border:none; background:transparent; padding-left:8px; }
     .prop-field textarea:focus{ border:none; box-shadow:none; }
@@ -211,7 +225,7 @@
     .hint{ text-align:center; margin-top:10px; font-size:14px; color:var(--muted); min-height:20px; }
 
     /* ---- NOTES / ERREURS ---- */
-    .note{ padding:12px 16px; margin-bottom:18px; border-radius:var(--r-m); font-size:15px; background:rgba(79,107,255,.12); border:1px solid rgba(79,107,255,.4); color:#dfe2ff; }
+    .note{ padding:12px 16px; margin-bottom:18px; border-radius:var(--r-m); font-size:15px; background:var(--non-note-bg); border:1px solid var(--non-note-border); color:#dfe2ff; }
     .card > .note:last-child{ margin-bottom:0; margin-top:18px; }
     .banner-error{ padding:12px 16px; margin-bottom:18px; border-radius:var(--r-m); font-size:14px; font-weight:600; text-align:center; background:rgba(255,59,92,.13); border:1px solid var(--danger); color:var(--danger-ink); }
 
@@ -222,9 +236,12 @@
     .chip-player .dot{ width:8px; height:8px; border-radius:50%; background:var(--ok); flex:none; }
     .chip-player .dot.off{ background:var(--faint); }
     .badge{ font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 7px; border-radius:999px; }
-    .badge--host{ color:var(--gold); border:1px solid rgba(255,207,92,.5); }
-    .badge--ready{ color:var(--ok); border:1px solid rgba(25,224,138,.5); }
-    .chip-x{ border:none; background:none; cursor:pointer; color:var(--danger); font-size:16px; font-weight:700; line-height:1; padding:2px 4px; }
+    .badge--host{ color:var(--gold); border:1px solid var(--gold-badge-border); }
+    .badge--ready{ color:var(--ok); border:1px solid var(--ok-badge-border); }
+    .chip-x{ position:relative; border:none; background:none; cursor:pointer; color:var(--danger); font-size:16px; font-weight:700; line-height:1; padding:2px 4px; }
+    /* Cible tactile élargie à 44×44px (invisible) sans agrandir le glyphe ni la pastille — évite de faire
+       sauter la hauteur de .chip-player selon qu'on est hôte ou non. */
+    .chip-x::after{ content:''; position:absolute; top:50%; left:50%; width:44px; height:44px; transform:translate(-50%,-50%); }
 
     /* ---- CODE DE PARTIE ---- */
     .share-code{ text-align:center; margin-bottom:22px; }
@@ -264,7 +281,7 @@
     .author-line{ margin-top:16px; text-align:center; }
     .author-title{ font-size:14px; font-style:italic; color:var(--muted); }
     .author-name{ font-family:var(--display); font-size:24px; color:var(--gold); margin-top:4px; text-transform:uppercase; }
-    .who-voted{ display:flex; gap:16px; margin-top:16px; padding:14px; background:rgba(0,0,0,.25); border-radius:var(--r-m); font-size:14px; text-align:center; }
+    .who-voted{ display:flex; gap:16px; margin-top:16px; padding:14px; background:var(--overlay-scrim); border-radius:var(--r-m); font-size:14px; text-align:center; }
     .who-voted .col{ flex:1; min-width:0; overflow-wrap:break-word; }
     .who-voted .col + .col{ border-left:1px solid rgba(255,255,255,.1); padding-left:16px; }
     .who-voted .h{ display:block; margin-bottom:6px; font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
@@ -302,7 +319,7 @@
     /* ---- ATTENTE ---- */
     .wait{ text-align:center; padding:36px 18px; }
     .wait h2{ margin-bottom:8px; }
-    .mark{ width:64px; height:64px; margin:0 auto 20px; border-radius:50%; background:linear-gradient(var(--seam), var(--oui) 0 48.5%, rgba(255,255,255,.85) 48.5% 51.5%, var(--non) 51.5% 100%); box-shadow:0 0 34px rgba(255,46,154,.3); animation:breathe 2.2s ease-in-out infinite; }
+    .mark{ width:64px; height:64px; margin:0 auto 20px; border-radius:50%; background:linear-gradient(var(--seam), var(--oui) 0 48.5%, var(--seam-white) 48.5% 51.5%, var(--non) 51.5% 100%); box-shadow:0 0 34px rgba(255,46,154,.3); animation:breathe 2.2s ease-in-out infinite; }
     @keyframes breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.06); } }
     .progress-big{ font-family:var(--display); font-size:38px; margin:8px 0; }
     body.tv .progress-big{ font-size:54px; }
@@ -326,7 +343,11 @@
     button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,[role="button"]:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
     @media (prefers-reduced-motion: reduce){
       *,*::before,*::after{ animation:none!important; transition:none!important; }
+      /* Le disque d'attente doit rester un signal actif, pas un cercle figé qui donne l'impression que
+         l'appli est bloquée : un fondu d'opacité (pas de rotation) remplace le spin pour cette préférence. */
+      .spinner{ animation:spinner-pulse 1.6s ease-in-out infinite!important; }
     }
+    @keyframes spinner-pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
   </style>
 </head>
 <body class="home">
@@ -669,8 +690,14 @@
     }
 
     presenceTick() {
-      this.hostTick();                 // l'hôte fait avancer le jeu si besoin
-      this.updateDisconnectHandler();  // dernier présent => suppression de la room en partant
+      this.hostTick();                 // l'hôte fait avancer le jeu si besoin — inconditionnel, jamais sauté
+      this.updateDisconnectHandler();  // dernier présent => suppression de la room en partant — inconditionnel, jamais sauté
+      // Ce tick tourne toutes les PRESENCE_TICK_MS (2s) même quand rien n'a changé : on ne reconstruit
+      // le DOM que si le snapshot de room a bougé (nouvelle réf. posée par un vrai onValue, cf.
+      // joinSubscription) ou si l'erreur locale a changé depuis le dernier rendu peint (cf. render()).
+      // hostTick()/updateDisconnectHandler() ci-dessus tournent quand même à chaque tick : une transition
+      // qu'ils déclenchent (écriture Firebase) revient toujours via un vrai onValue, donc rien n'est raté.
+      if (this.room === this._lastRenderedRoom && this.error === this._lastRenderedError) return;
       this.render();
     }
 
@@ -1051,6 +1078,10 @@
     }
 
     render() {
+      // Empreinte de ce que ce rendu vient de peindre, pour que presenceTick() puisse sauter les siens
+      // quand rien n'a bougé depuis (cf. presenceTick ci-dessous) — posée ici, pas dans presenceTick,
+      // pour rester correcte quel que soit l'appelant de render().
+      this._lastRenderedRoom = this.room; this._lastRenderedError = this.error;
       const appDiv = document.getElementById('app');
       const pills = document.getElementById('pills');
       if (!this.drafts) this.drafts = {};
@@ -1095,7 +1126,7 @@
       };
       // Bandeau d'erreur partagé par toutes les vues en room (échec d'une action réseau) — même
       // rôle que le banner-error de renderHome(), pour que les erreurs en room soient visibles elles aussi.
-      const errorBanner = this.error ? `<div class="banner-error">${escapeHtml(this.error)}</div>` : '';
+      const errorBanner = this.error ? `<div class="banner-error" role="alert">${escapeHtml(this.error)}</div>` : '';
       appDiv.innerHTML = errorBanner + (views[phase] ? views[phase]() : '');
 
       this.bindRoom();
@@ -1120,7 +1151,7 @@
           <p>Coupez la salle en deux.</p>
         </div>
         <div class="card">
-          ${this.error ? `<div class="banner-error">${escapeHtml(this.error)}</div>` : ''}
+          ${this.error ? `<div class="banner-error" role="alert">${escapeHtml(this.error)}</div>` : ''}
           <div class="input-group">
             <label for="pseudo">Ton pseudo</label>
             <input type="text" id="pseudo" maxlength="16" autocomplete="nickname" placeholder="Ton prénom" value="${escapeHtml(this.pseudo)}">
@@ -1154,7 +1185,7 @@
         const submitted = opts.showSubmitted && props[id];
         const canKick = this.isHost() && id !== this.uid && this.meta().phase === PHASE.LOBBY;
         return `<span class="chip-player">
-          <span class="dot ${p.connected ? '' : 'off'}"></span>${escapeHtml(p.name)}
+          <span class="dot ${p.connected ? '' : 'off'}" role="img" aria-label="${p.connected ? 'en ligne' : 'hors ligne'}" title="${p.connected ? 'En ligne' : 'Hors ligne'}"></span>${escapeHtml(p.name)}
           ${host ? '<span class="badge badge--host">hôte</span>' : ''}
           ${submitted ? '<span class="badge badge--ready">prêt</span>' : ''}
           ${canKick ? `<button class="chip-x" data-action="kick" data-id="${id}" aria-label="Retirer ${escapeHtml(p.name)}">×</button>` : ''}
