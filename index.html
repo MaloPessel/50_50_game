@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#0E0D12">
   <title>50/50 — Coupez la salle en deux</title>
   <link rel="icon" type="image/png" href="favicon_256.png">
+  <!-- Firebase est chargé en parallèle du reste de la page au lieu d'attendre le script. -->
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js">
+  <link rel="preconnect" href="https://game-b0fcc-default-rtdb.europe-west1.firebasedatabase.app">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
@@ -528,6 +534,8 @@
   class App {
     constructor() {
       this.uid = null;
+      // L'accueil s'affiche sans attendre l'auth anonyme : seules les actions réseau l'attendent.
+      this.authReady = new Promise(r => { this._authResolve = r; });
       this.code = null;          // room courante
       this.room = null;          // dernier snapshot de la room
       this.unsub = null;         // désabonnement onValue
@@ -550,7 +558,7 @@
         this.render();
       });
       onAuthStateChanged(this.auth, (user) => {
-        if (user) { this.uid = user.uid; this.tryResume(); this.render(); }
+        if (user) { this.uid = user.uid; this._authResolve(); this.tryResume(); this.render(); }
       });
       this.render();
     }
@@ -612,11 +620,23 @@
     connectedGameIds() { const p = this.players(); return Object.keys(p).filter(id => p[id].connected && !p[id].isScreen); }
 
     /* ---------- Création / connexion ---------- */
+    // Attend la connexion anonyme (quasi toujours déjà faite) en le montrant sur le bouton cliqué.
+    async waitAuth(btnId) {
+      if (this.uid) return true;
+      const b = document.getElementById(btnId);
+      if (b) { b.disabled = true; b.dataset.label = b.innerHTML; b.textContent = 'Connexion…'; }
+      const ok = await Promise.race([this.authReady.then(() => true), new Promise(r => setTimeout(() => r(false), 12000))]);
+      if (!ok) { this.error = "Connexion impossible pour l'instant. Vérifie ton réseau et réessaie."; this.render(); }
+      else if (b && b.isConnected) { b.disabled = false; b.innerHTML = b.dataset.label; }
+      return ok;
+    }
+
     async createRoom(mode = 'phone') {
       feedback();
       const tv = (mode === 'tv');
       const name = this.pseudo.trim();
       if (!tv && !name) { this.error = "Choisis d'abord un pseudo."; return this.render(); }
+      if (!(await this.waitAuth(tv ? 'btnCreateTV' : 'btnCreate'))) return;
       let code, exists = true, tries = 0;
       do { code = randomCode(CODE_LENGTH); exists = (await get(this.rref('rooms/' + code))).exists(); tries++; } while (exists && tries < 10);
 
@@ -649,6 +669,7 @@
       const code = (codeRaw || '').trim().toUpperCase();
       if (!name) { this.error = "Choisis d'abord un pseudo."; return this.render(); }
       if (code.length !== CODE_LENGTH) { this.error = `Le code fait ${CODE_LENGTH} caractères.`; return this.render(); }
+      if (!(await this.waitAuth('btnJoin'))) return;
       try {
         const snap = await get(this.rref('rooms/' + code));
         if (!snap.exists()) { this.error = "Aucune partie avec ce code."; return this.render(); }
@@ -1097,7 +1118,6 @@
 
       pills.innerHTML = '';
       if (this.fatal) { appDiv.innerHTML = `<div class="card"><div class="banner-error">${escapeHtml(this.fatal)}</div></div>`; return; }
-      if (!this.uid) { appDiv.innerHTML = `<div class="card wait"><div class="spinner"></div><p class="muted">Connexion…</p></div>`; return; }
 
       if (!inRoom) { appDiv.innerHTML = this.renderHome(); this.bindHome(); this.restoreFocus(restore); return; }
 
