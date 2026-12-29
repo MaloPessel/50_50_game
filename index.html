@@ -681,7 +681,21 @@
       }
       .prop-field textarea:focus {
         border: none;
+        outline: none; /* le contour de focus est porté par .prop-field */
         box-shadow: none;
+      }
+      /* Posé dans la marge sous le champ : son apparition ne décale pas le bouton. */
+      .prop-wrap {
+        position: relative;
+      }
+      .prop-count {
+        position: absolute;
+        top: 100%;
+        right: 2px;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--muted);
       }
       .or-divider {
         display: flex;
@@ -1477,6 +1491,8 @@
       const MIN_PLAYERS = 3; // joueurs connectés minimum pour lancer une manche
       const CODE_LENGTH = 4; // longueur du code de partie
       const BLIND_ROUND_CHANCE = 0.15; // manche à l'aveugle = ~1 manche sur 7 (jamais à la 1re manche)
+      const PROPOSAL_MAX = 280; // longueur max d'une proposition (même limite dans database.rules.json)
+      const PROPOSAL_COUNT_FROM = 240; // le compteur n'apparaît qu'à partir de cette longueur
       const USED_SCENARIOS_MAX = 40; // mémoire anti-répétition des scénarios
       // Délais de grâce avant qu'une déconnexion ait des conséquences : le temps de changer d'appli, de
       // répondre à un appel… et de revenir sans se faire éjecter du jeu.
@@ -2687,7 +2703,10 @@
           ${intro}
           <div class="input-group">
             <label for="txtProposal">Ta pire contrepartie <span class="opt">— objectif : 50 % de oui</span></label>
-            <div class="prop-field"><span class="prefix">Mais…</span><textarea id="txtProposal" placeholder="tu dois manger un citron chaque matin.">${escapeHtml(this.drafts.txtProposal || "")}</textarea></div>
+            <div class="prop-wrap">
+              <div class="prop-field"><span class="prefix">Mais…</span><textarea id="txtProposal" maxlength="${PROPOSAL_MAX}" aria-describedby="proposalCount" placeholder="tu dois manger un citron chaque matin.">${escapeHtml(this.drafts.txtProposal || "")}</textarea></div>
+              <span class="prop-count" id="proposalCount" hidden></span>
+            </div>
           </div>
           <button class="btn btn--primary" id="btnSubmitProposal" data-action="submit-proposal">Cacheter ma réponse</button>
         </div>`;
@@ -3146,10 +3165,19 @@
 
           // Brouillons : l'app re-rend à chaque évènement réseau, on préserve ce qui est en cours de saisie.
           const txtProposal = document.getElementById("txtProposal");
-          if (txtProposal)
+          if (txtProposal) {
+            const count = document.getElementById("proposalCount");
+            const syncCount = () => {
+              const n = txtProposal.value.length;
+              count.textContent = `${n}/${PROPOSAL_MAX}`;
+              count.hidden = n < PROPOSAL_COUNT_FROM;
+            };
+            syncCount(); // brouillon restauré par le rendu
             txtProposal.oninput = (e) => {
               this.drafts.txtProposal = e.target.value;
+              syncCount();
             };
+          }
           const customSc = document.getElementById("customSc");
           if (customSc)
             customSc.ontoggle = () => {
