@@ -13,6 +13,10 @@
     />
     <link
       rel="modulepreload"
+      href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js"
+    />
+    <link
+      rel="modulepreload"
       href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"
     />
     <link
@@ -1356,7 +1360,15 @@
         appId: "1:746284742359:web:8e6f9091314ff6966d2292",
       };
 
+      // Clé de site reCAPTCHA Enterprise (publique) pour Firebase App Check.
+      // Vide = App Check désactivé. À remplir AVANT d'activer « Enforce » dans la console Firebase.
+      const APP_CHECK_SITE_KEY = "";
+
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+      import {
+        initializeAppCheck,
+        ReCaptchaEnterpriseProvider,
+      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
       import {
         getAuth,
         signInAnonymously,
@@ -1580,6 +1592,16 @@
 
           try {
             const fbApp = initializeApp(firebaseConfig);
+            // Doit précéder getAuth/getDatabase pour que leurs requêtes portent le jeton.
+            if (APP_CHECK_SITE_KEY) {
+              // En local, le SDK affiche dans la console un jeton de debug à enregistrer dans Firebase.
+              if (["localhost", "127.0.0.1"].includes(location.hostname))
+                self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+              initializeAppCheck(fbApp, {
+                provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+                isTokenAutoRefreshEnabled: true,
+              });
+            }
             this.auth = getAuth(fbApp);
             this.db = getDatabase(fbApp);
           } catch (e) {
@@ -1782,7 +1804,7 @@
           try {
             await update(ref(this.db), {
               ["rooms/" + code]: roomObj,
-              ["throttle/" + this.uid]: serverTimestamp(),
+              ["throttle/" + this.uid]: { t: serverTimestamp(), code },
             });
           } catch (e) {
             this.error =
