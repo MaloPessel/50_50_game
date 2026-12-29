@@ -22,8 +22,14 @@
           "blind":         { ".validate": "newData.isBoolean()" },
           "voteIndex":     { ".validate": "newData.isNumber()" },
           "createdAt":  { ".validate": true },
-          "roundPlayers": { ".validate": true },
-          "order":      { ".validate": true },
+          "roundPlayers": {
+            ".validate": "newData.hasChildren()",
+            "$i": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{1,128}$/)" }
+          },
+          "order": {
+            ".validate": "newData.hasChildren()",
+            "$i": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{1,128}$/)" }
+          },
           "usedScenarios": { ".validate": true },
           "$other":     { ".validate": false }
         },
@@ -31,6 +37,7 @@
         "players": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && ( data.exists() || root.child('rooms').child($code).child('meta/phase').val() === 'lobby' )",
+            ".validate": "$uid.matches(/^[A-Za-z0-9]{1,128}$/) && newData.hasChildren(['name','connected','score'])",
             "name":      { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
             "connected": { ".validate": "newData.isBoolean()" },
             "lastSeen":  { ".validate": "newData.isNumber()" },
@@ -43,6 +50,7 @@
         "proposals": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && root.child('rooms').child($code).child('meta/phase').val() === 'propose'",
+            ".validate": "$uid.matches(/^[A-Za-z0-9]{1,128}$/)",
             "text":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 280" },
             "$other": { ".validate": false }
           }
@@ -60,6 +68,7 @@
         "customScenarios": {
           ".write": "auth != null && data.parent().child('meta/hostId').val() === auth.uid",
           "$id": {
+            ".validate": "$id.matches(/^[A-Za-z0-9]{1,128}$/)",
             "text":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
             "$other": { ".validate": false }
           }
