@@ -7,11 +7,9 @@ database-debug.log
 
 # Outils / config IA (agents, skills, docs générées)
 .claude/
-.impeccable/
 docs/agents/
 CLAUDE.md
 CONTEXT.md
-skills-lock.json
 
 # OS / éditeur
 .DS_Store
